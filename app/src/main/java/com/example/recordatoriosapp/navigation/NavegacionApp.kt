@@ -46,6 +46,8 @@ import androidx.compose.foundation.layout.Column
 import com.example.recordatoriosapp.data.RecordatorioRepositoryRoom
 import com.example.recordatoriosapp.data.EstadoSincronizacion
 import com.example.recordatoriosapp.presentation.IndicadorSincronizacion
+import com.example.recordatoriosapp.data.remote.SesionActiva
+import androidx.compose.runtime.LaunchedEffect
 
 @Composable
 fun NavegacionApp(
@@ -54,6 +56,26 @@ fun NavegacionApp(
     preferenciasViewModel: PreferenciasViewModel
 ) {
     val navController = rememberNavController()
+
+    val sesion by SesionActiva.sesion.collectAsStateWithLifecycle()
+
+    LaunchedEffect(sesion?.usuarioId) {
+        if (sesion == null) {
+            navController.navigate(Rutas.LOGIN) {
+                popUpTo(navController.graph.id) {
+                    inclusive = true
+                }
+                launchSingleTop = true
+            }
+        } else {
+            navController.navigate(Rutas.LISTADO) {
+                popUpTo(navController.graph.id) {
+                    inclusive = true
+                }
+                launchSingleTop = true
+            }
+        }
+    }
 
     val preferencias by preferenciasViewModel.preferencias
         .collectAsStateWithLifecycle()
@@ -69,14 +91,7 @@ fun NavegacionApp(
 
             PantallaLogin(
                 viewModel = loginViewModel,
-                onLoginExitoso = {
-                    navController.navigate(Rutas.LISTADO) {
-                        popUpTo(Rutas.LOGIN) {
-                            inclusive = true
-                        }
-                        launchSingleTop = true
-                    }
-                }
+                onLoginExitoso = {}
             )
         }
 
@@ -110,6 +125,14 @@ fun NavegacionApp(
                                 }
                             ) {
                                 Text("Preferencias")
+                            }
+
+                            TextButton(
+                                onClick = {
+                                    SesionActiva.cerrar()
+                                }
+                            ) {
+                                Text("Cerrar sesión")
                             }
                         }
 

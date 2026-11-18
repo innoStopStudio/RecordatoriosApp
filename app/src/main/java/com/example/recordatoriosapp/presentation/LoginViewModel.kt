@@ -4,19 +4,18 @@ package com.example.recordatoriosapp.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.recordatoriosapp.data.remote.AuthRepository
-import com.example.recordatoriosapp.data.remote.LoginResponse
+import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import com.example.recordatoriosapp.data.remote.SesionActiva
 
 data class LoginUiState(
     val email: String = "",
     val password: String = "",
     val cargando: Boolean = false,
     val mensajeError: String? = null,
-    val sesion: LoginResponse? = null
+    val sesion: FirebaseUser? = null
 )
 
 class LoginViewModel(
@@ -43,46 +42,56 @@ class LoginViewModel(
     }
 
     fun iniciarSesion() {
-        val estadoActual = _uiState.value
+        autenticar(registrar = false)
+    }
 
-        if (estadoActual.cargando) return
+    fun registrarUsuario() {
+        autenticar(registrar = true)
+    }
 
-        if (
-            estadoActual.email.isBlank() ||
-            estadoActual.password.isBlank()
-        ) {
-            _uiState.value = estadoActual.copy(
+    private fun autenticar(registrar: Boolean) {
+        val estado = _uiState.value
+
+        if (estado.cargando) return
+
+        if (estado.email.isBlank() || estado.password.isBlank()) {
+            _uiState.value = estado.copy(
                 mensajeError = "Completá el correo y la contraseña."
             )
             return
         }
 
-        viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(
-                cargando = true,
-                mensajeError = null
-            )
+        _uiState.value = estado.copy(
+            cargando = true,
+            mensajeError = null
+        )
 
-            val resultado = repository.iniciarSesion(
-                email = estadoActual.email,
-                password = estadoActual.password
-            )
+        viewModelScope.launch {
+            val resultado = if (registrar) {
+                repository.registrarUsuario(
+                    estado.email,
+                    estado.password
+                )
+            } else {
+                repository.iniciarSesion(
+                    estado.email,
+                    estado.password
+                )
+            }
 
             resultado.fold(
-                onSuccess = { sesion ->
-                    SesionActiva.establecer(sesion)
-
+                onSuccess = { usuario ->
                     _uiState.value = _uiState.value.copy(
                         password = "",
                         cargando = false,
-                        sesion = sesion
+                        sesion = usuario
                     )
                 },
                 onFailure = { error ->
                     _uiState.value = _uiState.value.copy(
                         cargando = false,
                         mensajeError = error.message
-                            ?: "Ocurrió un error inesperado."
+                            ?: "No se pudo completar la autenticación."
                     )
                 }
             )

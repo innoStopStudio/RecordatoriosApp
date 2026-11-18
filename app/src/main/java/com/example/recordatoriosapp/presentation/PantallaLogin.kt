@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 
 @Composable
 fun PantallaLogin(
@@ -114,6 +115,16 @@ fun PantallaLogin(
             } else {
                 Text("Iniciar sesión")
             }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        TextButton(
+            onClick = viewModel::registrarUsuario,
+            enabled = !estado.cargando,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Crear una cuenta")
         }
 
         estado.mensajeError?.let { mensaje ->

@@ -323,7 +323,7 @@ fun PantallaDetalle(
             text = {
                 Text(
                     "¿Querés eliminar este recordatorio? " +
-                            "La acción se sincronizará con Supabase."
+                            "La acción se sincronizará con Firebase."
                 )
             },
             confirmButton = {

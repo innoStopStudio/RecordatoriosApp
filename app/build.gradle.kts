@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    id("com.google.gms.google-services")
 }
 
 // Configuración local de Supabase
@@ -57,18 +58,15 @@ android {
         )
     }
 
+
     buildTypes {
         release {
             optimization {
-                enable = true
-                packageScope = setOf(
-                    "androidx.**",
-                    "kotlin.**",
-                    "kotlinx.**"
-                )
+                enable = false
             }
         }
     }
+
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -106,6 +104,12 @@ dependencies {
 
     // DataStore: preferencias persistentes
     implementation(libs.androidx.datastore.preferences)
+
+    // Firebase: autenticación y almacenamiento cloud
+    implementation(platform("com.google.firebase:firebase-bom:34.7.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
 
     // Retrofit y OkHttp: servicio remoto
     implementation(libs.retrofit.core)

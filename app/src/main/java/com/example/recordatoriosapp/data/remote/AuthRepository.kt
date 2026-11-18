@@ -1,109 +1,60 @@
 
 package com.example.recordatoriosapp.data.remote
 
-import com.example.recordatoriosapp.BuildConfig
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.tasks.await
 
-class AuthRepository {
-
-    private val api = RetrofitClient.crearAutenticacion(
-        baseUrl = BuildConfig.SUPABASE_URL,
-        publishableKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
-    )
-
+class AuthRepository(
+    private val auth: FirebaseAuth = FirebaseAuth.getInstance()
+) {
     suspend fun iniciarSesion(
         email: String,
         password: String
-    ): Result<LoginResponse> {
+    ): Result<FirebaseUser> {
         return try {
-            val respuesta = api.iniciarSesion(
-                LoginRequest(
-                    email = email.trim(),
-                    password = password
-                )
-            )
+            val resultado = auth.signInWithEmailAndPassword(
+                email.trim(),
+                password
+            ).await()
 
-            if (respuesta.isSuccessful) {
-                val sesion = respuesta.body()
-                    ?: return Result.failure(
-                        ErrorRed.RespuestaInvalida()
-                    )
+            val usuario = resultado.user
+                ?: error("No se pudo recuperar el usuario.")
 
-                Result.success(sesion)
-            } else {
-                val codigo = respuesta.code()
-
-                val mensaje = when (codigo) {
-                    400, 401 ->
-                        "Credenciales incorrectas o usuario no confirmado."
-
-                    403 ->
-                        "No tenés permisos para acceder."
-
-                    429 ->
-                        "Demasiados intentos. Esperá antes de reintentar."
-
-                    in 500..599 ->
-                        "El servicio de autenticación no está disponible."
-
-                    else ->
-                        "No se pudo iniciar sesión (HTTP $codigo)."
-                }
-
-                Result.failure(
-                    ErrorRed.Http(codigo, mensaje)
-                )
-            }
+            Result.success(usuario)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Result.failure(e.comoErrorRed())
+            Result.failure(e)
         }
     }
 
-    suspend fun renovarSesion(
-        refreshToken: String
-    ): Result<LoginResponse> {
+    suspend fun registrarUsuario(
+        email: String,
+        password: String
+    ): Result<FirebaseUser> {
         return try {
-            val respuesta = api.renovarSesion(
-                RefreshTokenRequest(refreshToken)
-            )
+            val resultado = auth.createUserWithEmailAndPassword(
+                email.trim(),
+                password
+            ).await()
 
-            if (respuesta.isSuccessful) {
-                val sesion = respuesta.body()
-                    ?: return Result.failure(
-                        ErrorRed.RespuestaInvalida()
-                    )
+            val usuario = resultado.user
+                ?: error("No se pudo recuperar el usuario.")
 
-                Result.success(sesion)
-            } else {
-                val codigo = respuesta.code()
-
-                val mensaje = when (codigo) {
-                    400, 401, 403 ->
-                        "La sesión venció o ya no es válida. " +
-                                "Volvé a iniciar sesión."
-
-                    429 ->
-                        "Demasiadas solicitudes. " +
-                                "Intentá nuevamente más tarde."
-
-                    in 500..599 ->
-                        "El servidor no pudo renovar la sesión."
-
-                    else ->
-                        "No se pudo renovar la sesión (HTTP $codigo)."
-                }
-
-                Result.failure(
-                    ErrorRed.Http(codigo, mensaje)
-                )
-            }
-        } catch (e: kotlinx.coroutines.CancellationException) {
+            Result.success(usuario)
+        } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Result.failure(e.comoErrorRed())
+            Result.failure(e)
         }
     }
 
+    fun obtenerUsuarioActual(): FirebaseUser? =
+        auth.currentUser
+
+    fun cerrarSesion() {
+        auth.signOut()
+    }
 }
